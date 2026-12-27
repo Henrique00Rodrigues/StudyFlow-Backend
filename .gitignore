@@ -3,3 +3,5 @@ node_modules/
 .env*
 build/
 /src/generated/prisma
+# Arquivos enviados pelos usuários
+/uploads/
