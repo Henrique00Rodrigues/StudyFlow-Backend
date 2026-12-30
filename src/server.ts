@@ -1,4 +1,6 @@
+import "dotenv/config";
 import express from "express";
+
 import usuarioRoutes from "./routes/usuarioRoutes.js";
 import materiaRoutes from "./routes/materiaRoutes.js";
 import tarefaRoutes from "./routes/tarefaRoutes.js";
@@ -16,7 +18,7 @@ const server = express();
 
 server.use(
   cors({
-    origin: "http://localhost:5173",
+    origin: process.env.FRONTEND_URL || "http://localhost:5173",
     credentials: true,
   }),
 );
@@ -25,7 +27,13 @@ server.use(cookieParser());
 
 server.use(express.json());
 
-server.use("/uploads", express.static("uploads"));
+// Rota utilizada para verificar se a API está funcionando.
+server.get("/api/health", (req, res) => {
+  return res.status(200).json({
+    status: "ok",
+    mensagem: "Backend do StudyFlow funcionando.",
+  });
+});
 
 server.use("/api/usuarios", autenticarUsuario, usuarioRoutes);
 server.use("/api/materias", autenticarUsuario, materiaRoutes);
@@ -36,7 +44,7 @@ server.use("/api/auth", authRoutes);
 
 server.use(erroHandlerMiddleware);
 
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 3000;
 
 server.listen(PORT, () => {
   console.log(`Ouvindo na porta ${PORT}...`);

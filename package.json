@@ -4,9 +4,9 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "dev": "tsx watch src/Server.ts",
+    "dev": "tsx watch src/server.ts",
     "build": "prisma generate && tsc",
-    "start": "node build/Server.js"
+    "start": "node build/server.js"
   },
   "keywords": [],
   "author": "",
@@ -15,10 +15,13 @@
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.0",
     "@prisma/client": "^7.10.0",
+    "@vercel/blob": "^3.0.1",
     "argon2": "^0.45.1",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
     "express": "^5.2.1",
+    "file-type": "^22.4.0",
     "jsonwebtoken": "^9.0.3",
     "multer": "^2.5.0",
     "pg": "^8.23.0",

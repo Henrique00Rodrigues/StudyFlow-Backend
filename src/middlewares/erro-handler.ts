@@ -1,5 +1,6 @@
 import type { ErrorRequestHandler } from "express";
 import { HttpError } from "../errors/HttpError.js";
+import multer from "multer";
 
 export const erroHandlerMiddleware: ErrorRequestHandler = (
   error,
@@ -7,6 +8,10 @@ export const erroHandlerMiddleware: ErrorRequestHandler = (
   res,
   next,
 ) => {
+  if (error instanceof multer.MulterError && error.code === "LIMIT_FILE_SIZE") {
+    error = new HttpError(413, "Imagem muito grande.");
+  }
+
   if (error instanceof HttpError) {
     return res.status(error.status).json({ mensagem: error.message });
   } else if (error instanceof Error) {

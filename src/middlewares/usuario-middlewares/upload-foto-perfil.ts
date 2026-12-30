@@ -3,31 +3,8 @@ import { randomUUID } from "crypto";
 
 import { HttpError } from "../../errors/HttpError.js";
 
-const storage = multer.diskStorage({
-  destination: "uploads/fotos-perfil",
-
-  filename: (req, file, callback) => {
-    let extensao = "";
-
-    switch (file.mimetype) {
-      case "image/jpeg":
-        extensao = ".jpg";
-        break;
-
-      case "image/png":
-        extensao = ".png";
-        break;
-
-      case "image/webp":
-        extensao = ".webp";
-        break;
-    }
-
-    const nomeArquivo = `${randomUUID()}${extensao}`;
-
-    callback(null, nomeArquivo);
-  },
-});
+// Armazena temporariamente o arquivo na memória RAM.
+const storage = multer.memoryStorage();
 
 export const uploadFotoPerfil = multer({
   storage,

@@ -11,6 +11,9 @@ router.get("/me", usuarioController.buscarDados);
 // Atualizar dados (apelido) do usuário logado
 router.patch("/me", validarAtualizacaoUsuario, usuarioController.atualizar);
 
+// Buscar a foto
+router.get("/foto-perfil", usuarioController.buscarFotoPerfil);
+
 // Atualizar foto perfil do usuário logado
 router.patch(
   "/foto-perfil",

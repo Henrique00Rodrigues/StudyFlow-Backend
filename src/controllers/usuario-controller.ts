@@ -18,13 +18,27 @@ export default {
     });
   },
 
+  buscarFotoPerfil: async (req: Request, res: Response) => {
+    if (!req.user) {
+      throw new HttpError(401, "Usuário não autenticado.");
+    }
+
+    const foto = await usuarioService.buscarFotoPerfil(req.user.id);
+
+    res.setHeader("Content-Type", foto.contentType);
+    res.setHeader("Cache-Control", "private, no-store");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+
+    return res.status(200).send(foto.buffer);
+  },
+
   atualizar: async (req: Request, res: Response) => {
     if (!req.user) {
       throw new HttpError(401, "Usuário não autenticado.");
     }
 
     const usuarioId = req.user.id;
-    const { apelido, fotoPerfilUrl } = req.body;
+    const { apelido } = req.body;
 
     const usuario = await usuarioService.atualizar(usuarioId, {
       apelido,
@@ -57,11 +71,9 @@ export default {
       throw new HttpError(400, "Nenhuma foto foi enviada.");
     }
 
-    const fotoPerfilUrl = `/uploads/fotos-perfil/${req.file.filename}`;
-
     const usuarioAtualizado = await usuarioService.atualizarFotoPerfil(
       req.user.id,
-      fotoPerfilUrl,
+      req.file,
     );
 
     return res.status(200).json({

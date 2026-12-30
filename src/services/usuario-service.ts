@@ -1,11 +1,18 @@
 import { prisma } from "../database/index.js";
 import { HttpError } from "../errors/HttpError.js";
-import fs from "fs/promises";
-import path from "path";
+import fotoPerfilService from "./foto-perfil-service.js";
 
 type AtualizarUsuarioData = {
   apelido?: string;
 };
+
+async function excluirFotoComSeguranca(fotoPerfilUrl: string | null) {
+  try {
+    await fotoPerfilService.excluir(fotoPerfilUrl);
+  } catch (error) {
+    console.error("Erro ao excluir foto de perfil:", error);
+  }
+}
 
 export default {
   buscarDados: async (usuarioId: number) => {
@@ -29,6 +36,29 @@ export default {
     }
 
     return usuario;
+  },
+
+  buscarFotoPerfil: async (usuarioId: number) => {
+    const usuario = await prisma.usuario.findUnique({
+      where: {
+        id: usuarioId,
+      },
+      select: {
+        fotoPerfilUrl: true,
+      },
+    });
+
+    if (!usuario) {
+      throw new HttpError(404, "Usuário não encontrado.");
+    }
+
+    const foto = await fotoPerfilService.buscar(usuario.fotoPerfilUrl);
+
+    if (!foto) {
+      throw new HttpError(404, "Foto de perfil não encontrada.");
+    }
+
+    return foto;
   },
 
   atualizar: async (usuarioId: number, dados: AtualizarUsuarioData) => {
@@ -84,30 +114,19 @@ export default {
       );
     }
 
-    await prisma.usuario.delete({
+    const usuarioExcluido = await prisma.usuario.delete({
       where: {
         id: usuarioId,
       },
     });
 
-    if (
-      usuarioExistente.fotoPerfilUrl &&
-      usuarioExistente.fotoPerfilUrl.startsWith("/uploads/fotos-perfil/")
-    ) {
-      const caminhoFotoPerfil = path.join(
-        process.cwd(),
-        usuarioExistente.fotoPerfilUrl.replace(/^\/+/, ""),
-      );
-
-      try {
-        await fs.unlink(caminhoFotoPerfil);
-      } catch (error) {
-        console.error("Erro ao excluir foto de perfil:", error);
-      }
-    }
+    await excluirFotoComSeguranca(usuarioExcluido.fotoPerfilUrl);
   },
 
-  atualizarFotoPerfil: async (usuarioId: number, fotoPerfilUrl: string) => {
+  atualizarFotoPerfil: async (
+    usuarioId: number,
+    arquivo: Express.Multer.File,
+  ) => {
     const usuarioExistente = await prisma.usuario.findUnique({
       where: {
         id: usuarioId,
@@ -121,39 +140,38 @@ export default {
       throw new HttpError(404, "Usuário não encontrado.");
     }
 
-    const usuario = await prisma.usuario.update({
-      where: {
-        id: usuarioId,
-      },
-      data: {
-        fotoPerfilUrl,
-      },
-      select: {
-        id: true,
-        apelido: true,
-        email: true,
-        tipo: true,
-        dataCriacao: true,
-        fotoPerfilUrl: true,
-      },
-    });
+    // Salva a nova imagem e recebe seu endereço.
+    const fotoPerfilUrl = await fotoPerfilService.salvar(arquivo);
 
-    if (
-      usuarioExistente.fotoPerfilUrl &&
-      usuarioExistente.fotoPerfilUrl.startsWith("/uploads/fotos-perfil/")
-    ) {
-      const caminhoFotoAntiga = path.join(
-        process.cwd(),
-        usuarioExistente.fotoPerfilUrl.replace(/^\/+/, ""),
-      );
+    try {
+      // Atualiza o endereço da foto no banco de dados.
+      const usuario = await prisma.usuario.update({
+        where: {
+          id: usuarioId,
+          fotoPerfilUrl: usuarioExistente.fotoPerfilUrl,
+        },
+        data: {
+          fotoPerfilUrl,
+        },
+        select: {
+          id: true,
+          apelido: true,
+          email: true,
+          tipo: true,
+          dataCriacao: true,
+          fotoPerfilUrl: true,
+        },
+      });
 
-      try {
-        await fs.unlink(caminhoFotoAntiga);
-      } catch (error) {
-        console.error("Erro ao excluir foto de perfil antiga:", error);
-      }
+      // Exclui a imagem antiga somente após atualizar o banco.
+      await excluirFotoComSeguranca(usuarioExistente.fotoPerfilUrl);
+
+      return usuario;
+    } catch (error) {
+      // Tenta excluir a nova imagem caso a atualização falhe.
+      await excluirFotoComSeguranca(fotoPerfilUrl);
+
+      throw error;
     }
-
-    return usuario;
   },
 };
